@@ -22,22 +22,8 @@ Timestamp is a simple yet powerful backup solution designed for Linux users who 
 
 ## Installation
 
-### From AUR (Arch Linux)
 
-```bash
-# With yay (recommended)
-yay -S timestamp-backup
-
-# With paru
-paru -S timestamp-backup
-
-# With makepkg
-git clone https://aur.archlinux.org/timestamp-backup.git
-cd timestamp-backup
-makepkg -si
-```
-
-### From GitHub (without the AUR)
+### From GitHub 
 
 Clone the source repository and build the package locally:
 
@@ -236,10 +222,6 @@ sudo systemctl enable --now cronie
 
 ## Uninstallation
 
-```bash
-# With AUR helper
-yay -Rns timestamp
-
 # Manual
 sudo pacman -Rns timestamp-backup
 
@@ -255,13 +237,5 @@ Contributions are welcome! Please open an issue or submit a pull request.
 ## License
 
 GNU General Public License version 3 (GPL-3.0-only) - see [LICENSE](LICENSE) file for details.
-
----
-
-## Documentation en Français
-
-Voir [AUR-README.md](AUR-README.md) pour la documentation en français.
-
----
 
 **Note:** This project is not affiliated with any commercial backup service. It's a free and open-source backup tool for personal use.
