@@ -25,6 +25,8 @@ Timestamp is a simple yet powerful backup solution designed for Linux users who 
 
 ### From GitHub 
 
+### Arch / CashyOS (pacman)
+
 Clone the source repository and build the package locally:
 
 ```bash
@@ -229,13 +231,3 @@ sudo pacman -Rns timestamp-backup
 rm -rf ~/.config/timestamp-backup/
 rm -rf ~/.local/share/timestamp-backup/
 ```
-
-## Contributing
-
-Contributions are welcome! Please open an issue or submit a pull request.
-
-## License
-
-GNU General Public License version 3 (GPL-3.0-only) - see [LICENSE](LICENSE) file for details.
-
-**Note:** This project is not affiliated with any commercial backup service. It's a free and open-source backup tool for personal use.
