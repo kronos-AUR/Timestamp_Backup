@@ -12,21 +12,48 @@ et la planification passe par le Planificateur de tâches (`schtasks`).
 ## Prérequis
 
 - Windows 10/11 avec **PowerShell 5.1+** (inclus par défaut)
-- **Python 3.9+** installé depuis [python.org](https://www.python.org/downloads/)
-  (cocher « Add python.exe to PATH » pendant l'installation)
+- **Aucun prérequis à installer manuellement** : `download-source.ps1` récupère
+  la branche Windows en ZIP (sans git) et `install.ps1` installe
+  automatiquement **Python 3.9+** (via winget, ou l'installateur python.org en
+  repli) ainsi que les dépendances pip.
 
 ## Installation (PowerShell)
 
+### Sur une machine neuve (sans git, sans Python)
+
 ```powershell
-# Cloner le depot, branche Windows
+# 1. Télécharger la branche Windows en ZIP (aucun outil requis) :
+Invoke-WebRequest -Uri "https://github.com/kronos-AUR/Timestamp_Backup/archive/refs/heads/Windows.zip" -OutFile "$env:USERPROFILE\Downloads\tb.zip"
+Expand-Archive "$env:USERPROFILE\Downloads\tb.zip" "$env:USERPROFILE\Downloads\Timestamp_Backup" -Force
+
+# 2. Lancer l'installation (installe Python + dépendances automatiquement) :
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\Timestamp_Backup\Timestamp_Backup-Windows\windows\install.ps1"
+
+#    Avec l'interface graphique (installe aussi PyQt6 / WebView) :
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\Timestamp_Backup\Timestamp_Backup-Windows\windows\install.ps1" -WithGui
+```
+
+Ou avec le script dédié (qui peut aussi installer Git en option `-InstallGit`) :
+
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/kronos-AUR/Timestamp_Backup/Windows/windows/download-source.ps1" -OutFile "$env:TEMP\download-source.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\download-source.ps1"
+```
+
+### Depuis un clone git (si git est déjà installé)
+
+```powershell
 git clone -b Windows https://github.com/kronos-AUR/Timestamp_Backup.git
 cd Timestamp_Backup
 
-# Installation en ligne de commande (CLI seule, profil utilisateur)
+# Installation CLI
 powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
 
-# Avec l'interface graphique (installe aussi PyQt6 / WebView)
+# Ou avec l'interface graphique
 powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -WithGui
+
+# Sans depot local, le clone peut aussi être fait par le script (installe git si absent) :
+powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -Clone
 
 # Installation pour tous les utilisateurs (PowerShell administrateur requis)
 powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -Scope Machine
@@ -34,7 +61,8 @@ powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -Scope Machine
 
 L'installateur :
 
-1. vérifie la présence de Python 3 ;
+1. installe **Python 3.9+** s'il est absent (winget, ou installateur officiel
+   python.org en repli) ;
 2. installe les dépendances pip (`cryptography` pour la CLI ; la stack GUI
    complète avec `-WithGui`) ;
 3. copie le paquet dans `%LOCALAPPDATA%\Programs\timestamp-backup\timestamp`

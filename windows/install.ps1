@@ -3,22 +3,28 @@
     Installe Timestamp Backup sur Windows (version CLI, ou GUI avec -WithGui).
 
 .DESCRIPTION
-    - Verifie la presence de Python 3 (py -3 ou python dans le PATH).
-    - Installe les dependances pip (CLI : cryptography ; -WithGui : stack GUI PyQt6/WebView).
+    - Installe Python 3.9+ si absent (winget, ou installateur python.org en repli),
+      puis les dependances pip (CLI : cryptography ; -WithGui : stack GUI PyQt6/WebView).
     - Copie le paquet Python dans <InstallDir>\timestamp (par defaut
       %LOCALAPPDATA%\Programs\timestamp-backup) avec le __init__.py Windows
       (config dans %APPDATA%\timestamp-backup, donnees dans %LOCALAPPDATA%\timestamp-backup).
     - Cree les lanceurs timestamp-backup-cli / timestamp-backup / timestamp-backup-gui
       (.ps1 et .cmd) dans <InstallDir>\bin et ajoute ce dossier au PATH.
     - Cree les raccourcis du menu Demarrer.
+    - Si la source n'est pas trouvee, utiliser -Clone (clone la branche Windows,
+      installe Git for Windows si absent) ou d'abord download-source.ps1 (sans git).
 
 .EXAMPLE
-    # Depuis un clone du depot (branche Windows) :
+    # Depuis une extraction du zip de la branche Windows (voir download-source.ps1) :
     powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
 
 .EXAMPLE
     # Installation avec l'interface graphique :
     powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -WithGui
+
+.EXAMPLE
+    # Sans depot local : clone automatique de la branche Windows (installe git si besoin) :
+    powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -Clone
 
 .EXAMPLE
     # Installation machine (tous les utilisateurs) - PowerShell admin requis :
@@ -30,11 +36,14 @@ param(
     [string]$SourcePath = (Split-Path -Parent $PSScriptRoot),
     [switch]$WithGui,
     [switch]$NoPath,
+    [switch]$Clone,
     [ValidateSet('User', 'Machine')]
     [string]$Scope = 'User'
 )
 
 $ErrorActionPreference = 'Stop'
+$RepoUrl = 'https://github.com/kronos-AUR/Timestamp_Backup.git'
+$RepoBranch = 'Windows'
 
 function Write-Step([string]$msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Write-Ok([string]$msg)   { Write-Host "    $msg" -ForegroundColor Green }
@@ -47,31 +56,111 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
     Fail "PowerShell 5.1 ou superieur requis (Windows 10/11 embarque PowerShell 5.1)."
 }
 
-# --- 1. Localiser Python 3 -------------------------------------------------
-Write-Step "Recherche de Python 3..."
-$python = $null
-foreach ($candidate in @('py', 'python', 'python3')) {
-    $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
-    if ($cmd) {
-        $probe = & $cmd.Source -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" 2>$null
-        if ($LASTEXITCODE -eq 0) { $python = $cmd.Source; break }
-    }
-}
-if (-not $python) {
-    Fail ("Python 3.9+ est introuvable. Installez-le depuis https://www.python.org/downloads/ " +
-          "en cochant 'Add python.exe to PATH', puis relancez ce script.")
-}
-$pyVersion = (& $python -c "import sys; print(sys.version.split()[0])")
-Write-Ok "Python $pyVersion trouve : $python"
+# --- Dependances : Python 3 et git ------------------------------------------
 
-# --- 2. Verifier la source --------------------------------------------------
+function Refresh-Path {
+    # Recharge le PATH depuis le registre (les installateurs silencieux y
+    # inscrivent leur dossier, mais pas dans la console courante).
+    $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $user    = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $env:Path = "$machine;$user;$env:Path"
+}
+
+function Test-PythonOk([string]$exe) {
+    & $exe -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" 2>$null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Find-Python {
+    foreach ($candidate in @('py', 'python', 'python3')) {
+        $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
+        if ($cmd -and (Test-PythonOk $cmd.Source)) { return $cmd.Source }
+    }
+    # Emplacements usuels apres une installation silencieuse de python.org
+    $patterns = @(
+        (Join-Path $env:LOCALAPPDATA 'Programs\Python\Python3*\python.exe'),
+        (Join-Path $env:ProgramFiles 'Python3*\python.exe'),
+        'C:\Python3*\python.exe'
+    )
+    foreach ($pattern in $patterns) {
+        $hit = Get-Item $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($hit -and (Test-PythonOk $hit.FullName)) { return $hit.FullName }
+    }
+    return $null
+}
+
+function Install-Python {
+    Write-Step "Python 3.9+ est introuvable : installation..."
+    $winget = Get-Command winget -ErrorAction SilentlyContinue
+    if ($winget) {
+        Write-Host "    Tentative via winget (App Installer)..."
+        & winget install --id Python.Python.3.12 -e --accept-source-agreements --accept-package-agreements --silent
+        if ($LASTEXITCODE -eq 0) {
+            Refresh-Path
+            $p = Find-Python
+            if ($p) { Write-Ok "Python installe via winget : $p"; return }
+        }
+    }
+    # Repli : installateur officiel python.org, silencieux, PATH utilisateur
+    $url = 'https://www.python.org/ftp/python/3.12.8/python-3.12.8-amd64.exe'
+    $installer = Join-Path $env:TEMP 'python-3.12.8-amd64.exe'
+    Write-Host "    Telechargement de l'installateur Python depuis python.org..."
+    Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
+    Start-Process -FilePath $installer -Wait -ArgumentList '/quiet InstallAllUsers=0 PrependPath=1 Include_pip=1'
+    Refresh-Path
+    $p = Find-Python
+    if ($p) { Write-Ok "Python installe : $p"; return }
+    Fail ("Impossible de trouver Python apres installation. Installez-le manuellement depuis " +
+          "https://www.python.org/downloads/ (case 'Add python.exe to PATH'), puis relancez ce script.")
+}
+
+function Install-Git {
+    Write-Step "Git est introuvable : installation..."
+    $winget = Get-Command winget -ErrorAction SilentlyContinue
+    if ($winget) {
+        & winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements --silent
+        if ($LASTEXITCODE -eq 0) { Refresh-Path; return }
+    }
+    $url = 'https://github.com/git-for-windows/git/releases/download/v2.47.1.windows.1/Git-2.47.1-64-bit.exe'
+    $installer = Join-Path $env:TEMP 'Git-2.47.1-64-bit.exe'
+    Write-Host "    Telechargement de Git for Windows..."
+    Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
+    Start-Process -FilePath $installer -Wait -ArgumentList '/VERYSILENT /NORESTART'
+    Refresh-Path
+}
+
+# --- 1. Source : clone si demande -------------------------------------------
 $pkgSource = Join-Path $SourcePath 'timestamp'
 if (-not (Test-Path (Join-Path $pkgSource 'cli.py'))) {
-    Fail "Paquet introuvable dans '$pkgSource'. Lancez le script depuis un clone du depot (branche Windows)."
+    if ($Clone) {
+        Write-Step "Source absente : clone de la branche '$RepoBranch'..."
+        if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Install-Git }
+        if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+            Fail "Git n'a pas pu etre installe. Relancez ce script dans une nouvelle console, ou utilisez download-source.ps1 (sans git)."
+        }
+        $cloneDir = Join-Path $env:TEMP 'Timestamp_Backup-clone'
+        if (Test-Path $cloneDir) { Remove-Item $cloneDir -Recurse -Force }
+        & git clone -b $RepoBranch $RepoUrl $cloneDir
+        if ($LASTEXITCODE -ne 0) { Fail "git clone a echoue." }
+        $SourcePath = $cloneDir
+        $pkgSource = Join-Path $SourcePath 'timestamp'
+    } else {
+        Fail ("Paquet introuvable dans '$pkgSource'. Telechargez d'abord la branche '$RepoBranch' " +
+              "(voir windows/download-source.ps1, sans git requis), ou relancez avec -Clone.")
+    }
 }
 if (-not (Test-Path (Join-Path $PSScriptRoot 'timestamp\__init__.py'))) {
     Fail "Variante Windows de timestamp\__init__.py introuvable dans '$PSScriptRoot'."
 }
+Write-Ok "Source prete : $SourcePath"
+
+# --- 2. Python 3 --------------------------------------------------------------
+Write-Step "Recherche de Python 3..."
+$python = Find-Python
+if (-not $python) { Install-Python; $python = Find-Python }
+if (-not $python) { Fail "Python 3.9+ introuvable." }
+$pyVersion = (& $python -c "import sys; print(sys.version.split()[0])")
+Write-Ok "Python $pyVersion : $python"
 
 # --- 3. Installer les dependances pip ---------------------------------------
 $reqFile = if ($WithGui) { Join-Path $PSScriptRoot 'requirements-gui.txt' }
