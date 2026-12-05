@@ -208,9 +208,9 @@ Write-Ok "Lanceurs .ps1 et .cmd crees."
 if (-not $NoPath) {
     Write-Step "Ajout de '$binDir' au PATH ($Scope)..."
     $target = if ($Scope -eq 'Machine') { 'Machine' } else { 'User' }
-    if ($Scope -eq 'Machine' -and -not ([Security.Principal.WindowsPrincipal]
-        [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
-        [Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    $currentPrincipal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+    $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if ($Scope -eq 'Machine' -and -not $isAdmin) {
         Write-Host "    AVERTISSEMENT : -Scope Machine necessite un PowerShell admin ; PATH utilisateur modifie a la place." -ForegroundColor Yellow
         $target = 'User'
     }
