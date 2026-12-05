@@ -1,6 +1,6 @@
 # Timestamp
 
-**Backup and restore tool with graphical user interface for Linux**
+**Backup and restore tool with graphical user interface for Linux and windows**
 
 [![AUR version](https://img.shields.io/aur/version/timestamp-backup?style=flat-square)](https://aur.archlinux.org/packages/timestamp-backup)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg?style=flat-square)](LICENSE)
