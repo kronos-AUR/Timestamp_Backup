@@ -27,17 +27,28 @@ Timestamp is a simple yet powerful backup solution designed for Linux users who 
 
 ### Windows (PowerShell)
 
-La version Windows se trouve sur la branche `Windows` (le dossier `windows/` y est ajouté) :
+La version Windows se trouve sur la branche `Windows` (le dossier `windows/` y est ajouté). **Aucun prérequis** : ni git ni Python ne sont nécessaires, l'installateur les télécharge automatiquement.
+
+Sur une machine neuve (sans git) :
+
+```powershell
+# 1. Télécharger la branche Windows en ZIP
+Invoke-WebRequest -Uri "https://github.com/kronos-AUR/Timestamp_Backup/archive/refs/heads/Windows.zip" -OutFile "$env:USERPROFILE\Downloads\tb.zip"
+Expand-Archive "$env:USERPROFILE\Downloads\tb.zip" "$env:USERPROFILE\Downloads\Timestamp_Backup" -Force
+
+# 2. Installer (Python 3.9+ et les dépendances sont installés automatiquement)
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\Timestamp_Backup\Timestamp_Backup-Windows\windows\install.ps1"
+
+#    Ou avec l'interface graphique (installe aussi PyQt6/WebView)
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\Timestamp_Backup\Timestamp_Backup-Windows\windows\install.ps1" -WithGui
+```
+
+Si git est déjà installé, le clone classique fonctionne aussi :
 
 ```powershell
 git clone -b Windows https://github.com/kronos-AUR/Timestamp_Backup.git
 cd Timestamp_Backup
-
-# Installation CLI (nécessite Python 3.9+ avec "Add python.exe to PATH")
 powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
-
-# Ou avec l'interface graphique (installe aussi PyQt6/WebView)
-powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -WithGui
 ```
 
 Ouvrez ensuite une **nouvelle** console PowerShell, puis :
