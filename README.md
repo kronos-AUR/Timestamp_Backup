@@ -25,6 +25,31 @@ Timestamp is a simple yet powerful backup solution designed for Linux users who 
 
 ### From GitHub 
 
+### Windows (PowerShell)
+
+La version Windows se trouve sur la branche `Windows` (le dossier `windows/` y est ajouté) :
+
+```powershell
+git clone -b Windows https://github.com/kronos-AUR/Timestamp_Backup.git
+cd Timestamp_Backup
+
+# Installation CLI (nécessite Python 3.9+ avec "Add python.exe to PATH")
+powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
+
+# Ou avec l'interface graphique (installe aussi PyQt6/WebView)
+powershell -ExecutionPolicy Bypass -File .\windows\install.ps1 -WithGui
+```
+
+Ouvrez ensuite une **nouvelle** console PowerShell, puis :
+
+```powershell
+timestamp-backup-cli profile add mon_backup D:\Backups C:\Users\%USERNAME%\Documents
+timestamp-backup-cli run mon_backup
+timestamp-backup-cli profile list
+```
+
+Détails et désinstallation : voir `windows/README.md` sur la branche `Windows`.
+
 ### Arch / CashyOS (pacman)
 
 Clone the source repository and build the package locally:
